@@ -1,6 +1,6 @@
 id = "horizon_water_physics"
 name = "Horizon Water Physics"
-version = "0.2.0"
+version = "0.3.0"
 description = "Experimental server-side finite water and lava"
 authors = ["Gishark"]
 api = "0.2"
@@ -9,7 +9,7 @@ capabilities = ["registries"]
 
 [native]
 game = "26.4.1"
-horizon = "0342a42bd8279d6d5ba4b06ef6f3271b797f5667"
+horizon = "e8b7c0535ae1215124d88aca4ef44f64091eede6"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
 
 [[native.loop]]
@@ -18,3 +18,10 @@ loop = "fluids.tick"
 helper = "src/loops/finite.rs"
 with = "FiniteFluids"
 priority = 20
+
+[[native.mixin]]
+id = "drain_pending"
+target = "horizon_client::game::fluid_ticks::Game<'_>::tick_scheduled_fluids"
+kind = "HEAD"
+helper = "src/loops/wake.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]

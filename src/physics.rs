@@ -17,28 +17,10 @@ pub struct Move { pub to: Pos, pub left: u8, pub received: u8 }
 // A last unit may slide directly over a drop but cannot wander on flat ground.
 pub fn step(p: Pos, n: u8, rules: Rules, phase: usize,
             mut read: impl FnMut(Pos)->Option<u8>) -> Option<Move> {
-    if !(1..=8).contains(&n) { return None; }
-    let down = add(p, DOWN);
-    if let Some(m @ 0..=7) = read(down) {
-        let q = n.min(8-m).min(rules.fall);
-        return Some(Move { to: down, left: n-q, received: m+q });
-    }
-    let mut best = None;
-    let mut score = 0;
-    for i in 0..4 {
-        let to = add(p, SIDES[(phase.wrapping_add(i)) % 4]);
-        let Some(m) = read(to) else { continue };
-        if m >= n { continue; }
-        let edge = matches!(read(add(to,DOWN)), Some(0..=7));
-        let q = if edge { n.min(8-m) } else { (n-m)/2 }.min(rules.lateral);
-        let rank = (edge as u8)*9 + n-m;
-        if q > 0 && rank > score {
-            score = rank;
-            best = Some(Move { to, left: n-q, received: m+q });
-        }
-    }
-    best
+    local_move(p,Cell::Free(n),rules,phase,|q|read(q).map(Cell::Free),|_,_|true)
 }
+
+include!("cells.rs");
 
 // Search exclusively through connected liquid. No path through walls or unloaded cells.
 pub fn outlet(start: Pos, mut read: impl FnMut(Pos)->Option<u8>) -> Option<Pos> {

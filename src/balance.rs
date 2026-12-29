@@ -28,9 +28,15 @@ pub fn interface(p: Pos, n: u8, mut read: impl FnMut(Pos)->Option<u8>) -> bool {
 
 pub fn balance(p: Pos, n: u8, mut read: impl FnMut(Pos)->Option<u8>,
                mut open: impl FnMut(Pos,Pos)->bool) -> Option<Transfer> {
+    settle_path(p,n,&mut read,&mut open,|_|true,&mut false)
+}
+
+pub fn settle_path(p:Pos,n:u8,mut read:impl FnMut(Pos)->Option<u8>,
+    mut open:impl FnMut(Pos,Pos)->bool,mut donor:impl FnMut(Pos)->bool,
+    clipped:&mut bool)->Option<Transfer> {
     use std::collections::HashSet;
     if !(1..=8).contains(&n) { return None; }
-    let mut high = (p,n);
+    let mut high = (p,if donor(p) {n} else {0});
     let mut low = (p,n);
     let mut seen = HashSet::with_capacity(MAX_VISITS);
     seen.insert(p);
@@ -55,19 +61,21 @@ pub fn balance(p: Pos, n: u8, mut read: impl FnMut(Pos)->Option<u8>,
                 // bidirectional path, including every intermediate boundary.
                 if !open(at,q) || !open(q,at) { continue; }
                 if q[1]<p[1] {
-                    if m<8 {
+                    if m<8 && high.1==0 {continue;}
+                    if m<8 && high.1>0 {
                         return Some(Transfer { from: high.0, movement:
                             Move { to:q, left:high.1-1, received:m+1 } });
                     }
                 } else {
-                    if m>high.1 { high=(q,m); }
+                    if m>high.1 && donor(q) { high=(q,m); }
                     if m<low.1 { low=(q,m); }
-                    if high.1-low.1>=2 {
+                    if high.1>=low.1+2 {
                         return Some(Transfer { from: high.0, movement:
                             Move { to:low.0, left:high.1-1, received:low.1+1 } });
                     }
                 }
                 // Air can receive water but cannot transmit pressure.
+                if m>0 && end==MAX_VISITS { *clipped=true; }
                 if m>0 && end<MAX_VISITS {
                     seen.insert(q);
                     queue[end]=q;
@@ -76,7 +84,7 @@ pub fn balance(p: Pos, n: u8, mut read: impl FnMut(Pos)->Option<u8>,
             }
         }
         surface_end=end;
-        if end==MAX_VISITS { break; }
+        if end==MAX_VISITS { *clipped=true; break; }
     }
     None
 }
