@@ -55,7 +55,7 @@ impl FluidTickSlot for FiniteFluids {
         }
         self.count += 1;
         self.phase = self.phase.wrapping_add(1);
-        let pos = |[x,y,z]| BlockPos::new(x,y,z);
+        let pos = |[x,y,z]: [i32; 3]| BlockPos::new(x,y,z);
         let origin = [p.x,p.y,p.z];
         let state = |n: u8| b.legacy_block(match n {
             0 => FluidState::EMPTY,
