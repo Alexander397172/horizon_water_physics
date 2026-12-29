@@ -1,0 +1,9 @@
+[package]
+name = "mod-horizon-water-physics"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Finite water and lava for Horizon"
+
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
